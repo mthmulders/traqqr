@@ -73,6 +73,8 @@ public class AddMeasurementView implements Serializable {
         var result = registerMeasurementService.registerManualMeasurement(selectedVehicle.getCode(), measurement);
 
         var msg = switch (result) {
+            case NO_LOCATION_PRESENT:
+                yield new FacesMessage(SEVERITY_ERROR, "Error", "Location missing");
             case UNKNOWN_VEHICLE: {
                 yield new FacesMessage(
                         SEVERITY_ERROR, "Error", "Vehicle %s not found".formatted(selectedVehicle.getCode()));

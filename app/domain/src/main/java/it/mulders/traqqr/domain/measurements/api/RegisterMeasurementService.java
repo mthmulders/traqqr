@@ -10,6 +10,7 @@ public interface RegisterMeasurementService {
     enum RegisterMeasurementOutcome {
         SUCCESS,
         UNAUTHORIZED,
-        UNKNOWN_VEHICLE
+        UNKNOWN_VEHICLE,
+        NO_LOCATION_PRESENT
     }
 }

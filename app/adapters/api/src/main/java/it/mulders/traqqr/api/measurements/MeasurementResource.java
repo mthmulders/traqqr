@@ -49,6 +49,7 @@ public class MeasurementResource {
             case SUCCESS -> Status.CREATED;
             case UNAUTHORIZED -> Status.UNAUTHORIZED;
             case UNKNOWN_VEHICLE -> Status.NOT_FOUND;
+            case NO_LOCATION_PRESENT -> Status.BAD_REQUEST;
         };
 
         return Response.status(httpStatus).build();

@@ -215,4 +215,19 @@ class JpaMeasurementRepositoryIT extends AbstractJpaRepositoryTest<MeasurementRe
             assertThat(measurementsForVehicle).hasSizeLessThanOrEqualTo(100);
         }
     }
+
+    @Test
+    void should_find_latest_measurement_for_vehicle() {
+        // Arrange
+        var vehicle = createVehicle();
+        persist(vehicleMapper.vehicleToVehicleEntity(vehicle));
+        var measurement = createMeasurement(vehicle);
+        runTransactional(() -> repository.save(measurement));
+
+        // Act
+        var result = repository.findMostRecentByVehicle(vehicle);
+
+        // Assert
+        assertThat(result).hasValueSatisfying(m -> assertThat(m.vehicle()).isEqualTo(vehicle));
+    }
 }

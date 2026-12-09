@@ -8,6 +8,7 @@ import it.mulders.traqqr.jpa.vehicles.VehicleEntity;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.NoResultException;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.TransactionRequiredException;
@@ -144,5 +145,21 @@ public class JpaMeasurementRepository implements MeasurementRepository {
                 throw e;
             }
         });
+    }
+
+    @Override
+    public Optional<Measurement> findMostRecentByVehicle(Vehicle vehicle) {
+        try {
+            var entity = this.em
+                    .createQuery(
+                            "select m from Measurement m where m.vehicle.code = :vehicle_code order by m.measuredAt desc",
+                            MeasurementEntity.class)
+                    .setParameter("vehicle_code", vehicle.code())
+                    .setMaxResults(1)
+                    .getSingleResult();
+            return Optional.of(mapper.measurementEntityToMeasurement(entity));
+        } catch (NoResultException nre) {
+            return Optional.empty();
+        }
     }
 }

@@ -151,6 +151,44 @@ class RegisterMeasurementServiceImplTest implements WithAssertions {
                 assertThat(found.registrationTimestamp()).isInThePast();
             });
         }
+
+        @Test
+        void should_default_to_last_known_location_if_location_is_missing() {
+            // Arrange
+            var oldestLocation = new Location(0, 0);
+            var oldestMeasurement = createMeasurement(
+                    OffsetDateTime.now().minusSeconds(10), 10_000, new Battery((byte) 75), oldestLocation);
+            service.registerAutomatedMeasurement(vehicle.code(), authorisation.getRawKey(), oldestMeasurement);
+
+            var previousLocation = new Location(52.320418, 4.7685652);
+            var previousMeasurement = createMeasurement(
+                    OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), previousLocation);
+            service.registerAutomatedMeasurement(vehicle.code(), authorisation.getRawKey(), previousMeasurement);
+
+            var newMeasurement = createMeasurementWithoutLocation(OffsetDateTime.now(), 10_000, new Battery((byte) 75));
+
+            // Act
+            service.registerAutomatedMeasurement(vehicle.code(), authorisation.getRawKey(), newMeasurement);
+
+            // Assert
+            var measurements = measurementRepository.findByVehicle(vehicle);
+            var latestMeasurement = measurements.stream().max(comparing(Measurement::measurementTimestamp));
+            assertThat(latestMeasurement)
+                    .hasValueSatisfying(m -> assertThat(m.location()).isEqualTo(previousLocation));
+        }
+
+        @Test
+        void should_fail_if_location_is_missing_and_no_previous_location_is_known() {
+            // Arrange
+            var newMeasurement = createMeasurementWithoutLocation(OffsetDateTime.now(), 10_000, new Battery((byte) 75));
+
+            // Act
+            var registerMeasurementOutcome =
+                    service.registerAutomatedMeasurement(vehicle.code(), authorisation.getRawKey(), newMeasurement);
+
+            // Assert
+            assertThat(registerMeasurementOutcome).isEqualTo(RegisterMeasurementOutcome.NO_LOCATION_PRESENT);
+        }
     }
 
     @Nested
@@ -234,6 +272,11 @@ class RegisterMeasurementServiceImplTest implements WithAssertions {
                 assertThat(found.registrationTimestamp()).isInThePast();
             });
         }
+    }
+
+    private Measurement createMeasurementWithoutLocation(
+            OffsetDateTime measurementTimestamp, int odometer, Battery battery) {
+        return new Measurement(null, null, measurementTimestamp, odometer, battery, null, null, null);
     }
 
     private Measurement createMeasurement(
@@ -325,6 +368,13 @@ class RegisterMeasurementServiceImplTest implements WithAssertions {
                     .sorted(comparing(Measurement::measurementTimestamp))
                     .limit(100)
                     .toList();
+        }
+
+        @Override
+        public Optional<Measurement> findMostRecentByVehicle(Vehicle vehicle) {
+            return measurements.stream()
+                    .filter(measurement -> measurement.vehicle().code().equals(vehicle.code()))
+                    .max(comparing(Measurement::measurementTimestamp));
         }
     }
 }

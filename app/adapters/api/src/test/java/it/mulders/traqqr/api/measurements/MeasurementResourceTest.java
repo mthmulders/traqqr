@@ -32,6 +32,8 @@ class MeasurementResourceTest implements WithAssertions {
                 return RegisterMeasurementOutcome.UNKNOWN_VEHICLE;
             } else if ("invalid-key".equals(apiKey)) {
                 return RegisterMeasurementOutcome.UNAUTHORIZED;
+            } else if ("no-location".equals(apiKey)) {
+                return RegisterMeasurementOutcome.NO_LOCATION_PRESENT;
             } else {
                 measurements.putIfAbsent(vehicleCode, new ArrayList<>());
                 measurements.get(vehicleCode).add(measurement);
@@ -109,6 +111,23 @@ class MeasurementResourceTest implements WithAssertions {
 
         // Assert
         assertThat(response.getStatus()).isEqualTo(Response.Status.UNAUTHORIZED.getStatusCode());
+        assertThat(registerMeasurementService.getMeasurements().get(vehicleCode))
+                .isNullOrEmpty();
+    }
+
+    @Test
+    void without_location_should_not_register_measurement() {
+        // Arrange
+        var vehicleCode = RandomStringUtils.generateRandomIdentifier(8);
+        var measurementDto =
+                new MeasurementDto(OffsetDateTime.now(), 1000, new MeasurementDto.BatteryDto((byte) 80), null);
+        var headers = new ResteasyHttpHeaders(new MultivaluedHashMap<>(Map.of("X-VEHICLE-API-KEY", "no-location")));
+
+        // Act
+        var response = resource.registerMeasurement(vehicleCode, measurementDto, headers);
+
+        // Assert
+        assertThat(response.getStatus()).isEqualTo(Response.Status.BAD_REQUEST.getStatusCode());
         assertThat(registerMeasurementService.getMeasurements().get(vehicleCode))
                 .isNullOrEmpty();
     }

@@ -10,6 +10,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -65,5 +66,10 @@ public class InMemoryMeasurementRepository implements MeasurementRepository {
     @Override
     public void removeMeasurement(Measurement measurement) {
         measurements.remove(measurement);
+    }
+
+    @Override
+    public Optional<Measurement> findMostRecentByVehicle(Vehicle vehicle) {
+        return Optional.empty();
     }
 }
