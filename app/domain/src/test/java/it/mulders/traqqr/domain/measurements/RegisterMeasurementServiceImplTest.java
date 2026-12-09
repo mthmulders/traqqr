@@ -26,6 +26,7 @@ import java.util.stream.Stream;
 import org.assertj.core.api.WithAssertions;
 import org.junit.jupiter.api.DisplayNameGeneration;
 import org.junit.jupiter.api.DisplayNameGenerator;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 @DisplayNameGeneration(DisplayNameGenerator.ReplaceUnderscores.class)
@@ -42,177 +43,197 @@ class RegisterMeasurementServiceImplTest implements WithAssertions {
     private final RegisterMeasurementService service =
             new RegisterMeasurementServiceImpl(measurementRepository, vehicleRepository);
 
-    @Test
-    void should_fail_with_missing_API_key() {
-        // Arrange
-        var measurement = createMeasurement(
-                OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), new Location(0, 0));
+    @Nested
+    class AutomatedMeasurementTests {
 
-        // Act
-        var result = service.registerAutomatedMeasurement(vehicle.code(), null, measurement);
+        @Test
+        void should_fail_with_missing_API_key() {
+            // Arrange
+            var measurement = createMeasurement(
+                    OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), new Location(0, 0));
 
-        // Assert
-        assertThat(result).isEqualTo(RegisterMeasurementOutcome.UNAUTHORIZED);
+            // Act
+            var result = service.registerAutomatedMeasurement(vehicle.code(), null, measurement);
+
+            // Assert
+            assertThat(result).isEqualTo(RegisterMeasurementOutcome.UNAUTHORIZED);
+        }
+
+        @Test
+        void should_fail_with_unknown_vehicle() {
+            // Arrange
+            var measurement = createMeasurement(
+                    OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), new Location(0, 0));
+
+            // Act
+            var result = service.registerAutomatedMeasurement("non-existing-vehicle", null, measurement);
+
+            // Assert
+            assertThat(result).isEqualTo(RegisterMeasurementOutcome.UNKNOWN_VEHICLE);
+        }
+
+        @Test
+        void should_fail_with_incorrect_API_key() {
+            // Arrange
+            var measurement = createMeasurement(
+                    OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), new Location(0, 0));
+
+            // Act
+            var result = service.registerAutomatedMeasurement(vehicle.code(), "invalid-key", measurement);
+
+            // Assert
+            assertThat(result).isEqualTo(RegisterMeasurementOutcome.UNAUTHORIZED);
+        }
+
+        @Test
+        void should_register_automated_measurement() {
+            // Arrange
+            var measurement = createMeasurement(
+                    OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), new Location(0, 0));
+
+            // Act
+            var result = service.registerAutomatedMeasurement(vehicle.code(), authorisation.getRawKey(), measurement);
+
+            // Assert
+            assertThat(result).isEqualTo(RegisterMeasurementOutcome.SUCCESS);
+        }
+
+        @Test
+        void should_link_automated_measurement_to_vehicle() {
+            // Arrange
+            var location = new Location(52.320418, 4.7685652);
+            var measurement =
+                    createMeasurement(OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), location);
+
+            // Act
+            service.registerAutomatedMeasurement(vehicle.code(), authorisation.getRawKey(), measurement);
+
+            // Assert
+            var measurements = measurementRepository.findByVehicle(vehicle);
+            assertThat(measurements).anySatisfy(found -> {
+                assertThat(found.vehicle().code()).isEqualTo(vehicle.code());
+                assertThat(found.location()).isEqualTo(location);
+            });
+        }
+
+        @Test
+        void should_force_source_to_be_API() {
+            // Arrange
+            var location = new Location(52.320418, 4.7685652);
+            var measurement =
+                    createMeasurement(OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), location);
+
+            // Act
+            service.registerAutomatedMeasurement(vehicle.code(), authorisation.getRawKey(), measurement);
+
+            // Assert
+            var measurements = measurementRepository.findByVehicle(vehicle);
+            assertThat(measurements).anySatisfy(found -> {
+                assertThat(found.vehicle().code()).isEqualTo(vehicle.code());
+                assertThat(found.source()).isEqualTo(Source.API);
+            });
+        }
+
+        @Test
+        void should_store_timestamp_of_automated_registration() {
+            // Arrange
+            var location = new Location(52.320418, 4.7685652);
+            var measurement =
+                    createMeasurement(OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), location);
+
+            // Act
+            service.registerAutomatedMeasurement(vehicle.code(), authorisation.getRawKey(), measurement);
+
+            // Assert
+            var measurements = measurementRepository.findByVehicle(vehicle);
+            assertThat(measurements).anySatisfy(found -> {
+                assertThat(found.vehicle().code()).isEqualTo(vehicle.code());
+                assertThat(found.registrationTimestamp()).isInThePast();
+            });
+        }
     }
 
-    @Test
-    void should_fail_with_unknown_vehicle() {
-        // Arrange
-        var measurement = createMeasurement(
-                OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), new Location(0, 0));
+    @Nested
+    class ManualMeasurementTests {
+        @Test
+        void should_fail_with_unknown_vehicle() {
+            // Arrange
+            var measurement = createMeasurement(
+                    OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), new Location(0, 0));
 
-        // Act
-        var result = service.registerAutomatedMeasurement("non-existing-vehicle", null, measurement);
+            // Act
+            var result = service.registerManualMeasurement("non-existing-vehicle", measurement);
 
-        // Assert
-        assertThat(result).isEqualTo(RegisterMeasurementOutcome.UNKNOWN_VEHICLE);
-    }
+            // Assert
+            assertThat(result).isEqualTo(RegisterMeasurementOutcome.UNKNOWN_VEHICLE);
+        }
 
-    @Test
-    void should_fail_with_incorrect_API_key() {
-        // Arrange
-        var measurement = createMeasurement(
-                OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), new Location(0, 0));
+        @Test
+        void should_register_manual_measurement() {
+            // Arrange
+            var measurement = createMeasurement(
+                    OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), new Location(0, 0));
 
-        // Act
-        var result = service.registerAutomatedMeasurement(vehicle.code(), "invalid-key", measurement);
+            // Act
+            var result = service.registerManualMeasurement(vehicle.code(), measurement);
 
-        // Assert
-        assertThat(result).isEqualTo(RegisterMeasurementOutcome.UNAUTHORIZED);
-    }
+            // Assert
+            assertThat(result).isEqualTo(RegisterMeasurementOutcome.SUCCESS);
+        }
 
-    @Test
-    void should_register_automated_measurement() {
-        // Arrange
-        var measurement = createMeasurement(
-                OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), new Location(0, 0));
+        @Test
+        void should_link_manual_measurement_to_vehicle() {
+            // Arrange
+            var location = new Location(52.320418, 4.7685652);
+            var measurement =
+                    createMeasurement(OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), location);
 
-        // Act
-        var result = service.registerAutomatedMeasurement(vehicle.code(), authorisation.getRawKey(), measurement);
+            // Act
+            service.registerManualMeasurement(vehicle.code(), measurement);
 
-        // Assert
-        assertThat(result).isEqualTo(RegisterMeasurementOutcome.SUCCESS);
-    }
+            // Assert
+            var measurements = measurementRepository.findByVehicle(vehicle);
+            assertThat(measurements).anySatisfy(found -> {
+                assertThat(found.vehicle().code()).isEqualTo(vehicle.code());
+                assertThat(found.location()).isEqualTo(location);
+            });
+        }
 
-    @Test
-    void should_link_automated_measurement_to_vehicle() {
-        // Arrange
-        var location = new Location(52.320418, 4.7685652);
-        var measurement =
-                createMeasurement(OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), location);
+        @Test
+        void should_force_source_to_be_USER() {
+            // Arrange
+            var location = new Location(52.320418, 4.7685652);
+            var measurement =
+                    createMeasurement(OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), location);
 
-        // Act
-        service.registerAutomatedMeasurement(vehicle.code(), authorisation.getRawKey(), measurement);
+            // Act
+            service.registerManualMeasurement(vehicle.code(), measurement);
 
-        // Assert
-        var measurements = measurementRepository.findByVehicle(vehicle);
-        assertThat(measurements).anySatisfy(found -> {
-            assertThat(found.vehicle().code()).isEqualTo(vehicle.code());
-            assertThat(found.location()).isEqualTo(location);
-        });
-    }
+            // Assert
+            var measurements = measurementRepository.findByVehicle(vehicle);
+            assertThat(measurements).anySatisfy(found -> {
+                assertThat(found.vehicle().code()).isEqualTo(vehicle.code());
+                assertThat(found.source()).isEqualTo(Source.USER);
+            });
+        }
 
-    @Test
-    void should_force_source_to_be_API() {
-        // Arrange
-        var location = new Location(52.320418, 4.7685652);
-        var measurement =
-                createMeasurement(OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), location);
+        @Test
+        void should_store_timestamp_of_manual_registration() {
+            // Arrange
+            var location = new Location(52.320418, 4.7685652);
+            var measurement =
+                    createMeasurement(OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), location);
 
-        // Act
-        service.registerAutomatedMeasurement(vehicle.code(), authorisation.getRawKey(), measurement);
+            // Act
+            service.registerManualMeasurement(vehicle.code(), measurement);
 
-        // Assert
-        var measurements = measurementRepository.findByVehicle(vehicle);
-        assertThat(measurements).anySatisfy(found -> {
-            assertThat(found.vehicle().code()).isEqualTo(vehicle.code());
-            assertThat(found.source()).isEqualTo(Source.API);
-        });
-    }
-
-    @Test
-    void should_store_timestamp_of_automated_registration() {
-        // Arrange
-        var location = new Location(52.320418, 4.7685652);
-        var measurement =
-                createMeasurement(OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), location);
-
-        // Act
-        service.registerAutomatedMeasurement(vehicle.code(), authorisation.getRawKey(), measurement);
-
-        // Assert
-        var measurements = measurementRepository.findByVehicle(vehicle);
-        assertThat(measurements).anySatisfy(found -> {
-            assertThat(found.vehicle().code()).isEqualTo(vehicle.code());
-            assertThat(found.registrationTimestamp()).isInThePast();
-        });
-    }
-
-    @Test
-    void should_register_manual_measurement() {
-        // Arrange
-        var measurement = createMeasurement(
-                OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), new Location(0, 0));
-
-        // Act
-        var result = service.registerManualMeasurement(vehicle.code(), measurement);
-
-        // Assert
-        assertThat(result).isEqualTo(RegisterMeasurementOutcome.SUCCESS);
-    }
-
-    @Test
-    void should_link_manual_measurement_to_vehicle() {
-        // Arrange
-        var location = new Location(52.320418, 4.7685652);
-        var measurement =
-                createMeasurement(OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), location);
-
-        // Act
-        service.registerManualMeasurement(vehicle.code(), measurement);
-
-        // Assert
-        var measurements = measurementRepository.findByVehicle(vehicle);
-        assertThat(measurements).anySatisfy(found -> {
-            assertThat(found.vehicle().code()).isEqualTo(vehicle.code());
-            assertThat(found.location()).isEqualTo(location);
-        });
-    }
-
-    @Test
-    void should_force_source_to_be_USER() {
-        // Arrange
-        var location = new Location(52.320418, 4.7685652);
-        var measurement =
-                createMeasurement(OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), location);
-
-        // Act
-        service.registerManualMeasurement(vehicle.code(), measurement);
-
-        // Assert
-        var measurements = measurementRepository.findByVehicle(vehicle);
-        assertThat(measurements).anySatisfy(found -> {
-            assertThat(found.vehicle().code()).isEqualTo(vehicle.code());
-            assertThat(found.source()).isEqualTo(Source.USER);
-        });
-    }
-
-    @Test
-    void should_store_timestamp_of_manual_registration() {
-        // Arrange
-        var location = new Location(52.320418, 4.7685652);
-        var measurement =
-                createMeasurement(OffsetDateTime.now().minusSeconds(5), 10_000, new Battery((byte) 75), location);
-
-        // Act
-        service.registerManualMeasurement(vehicle.code(), measurement);
-
-        // Assert
-        var measurements = measurementRepository.findByVehicle(vehicle);
-        assertThat(measurements).anySatisfy(found -> {
-            assertThat(found.vehicle().code()).isEqualTo(vehicle.code());
-            assertThat(found.registrationTimestamp()).isInThePast();
-        });
+            // Assert
+            var measurements = measurementRepository.findByVehicle(vehicle);
+            assertThat(measurements).anySatisfy(found -> {
+                assertThat(found.vehicle().code()).isEqualTo(vehicle.code());
+                assertThat(found.registrationTimestamp()).isInThePast();
+            });
+        }
     }
 
     private Measurement createMeasurement(
