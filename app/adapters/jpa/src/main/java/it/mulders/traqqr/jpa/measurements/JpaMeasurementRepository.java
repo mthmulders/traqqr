@@ -158,7 +158,7 @@ public class JpaMeasurementRepository implements MeasurementRepository {
                     .setMaxResults(1)
                     .getSingleResult();
             return Optional.of(mapper.measurementEntityToMeasurement(entity));
-        } catch (NoResultException nre) {
+        } catch (NoResultException _) {
             return Optional.empty();
         }
     }

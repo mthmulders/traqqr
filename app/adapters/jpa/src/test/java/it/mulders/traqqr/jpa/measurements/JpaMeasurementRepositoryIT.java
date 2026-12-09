@@ -217,7 +217,7 @@ class JpaMeasurementRepositoryIT extends AbstractJpaRepositoryTest<MeasurementRe
     }
 
     @Test
-    void should_find_latest_measurement_for_vehicle() {
+    void should_find_latest_measurement_for_vehicle_if_present() {
         // Arrange
         var vehicle = createVehicle();
         persist(vehicleMapper.vehicleToVehicleEntity(vehicle));
@@ -229,5 +229,18 @@ class JpaMeasurementRepositoryIT extends AbstractJpaRepositoryTest<MeasurementRe
 
         // Assert
         assertThat(result).hasValueSatisfying(m -> assertThat(m.vehicle()).isEqualTo(vehicle));
+    }
+
+    @Test
+    void find_latest_measurement_for_vehicle_should_not_fail_if_non_present() {
+        // Arrange
+        var vehicle = createVehicle();
+        persist(vehicleMapper.vehicleToVehicleEntity(vehicle));
+
+        // Act
+        var result = repository.findMostRecentByVehicle(vehicle);
+
+        // Assert
+        assertThat(result).isEmpty();
     }
 }
