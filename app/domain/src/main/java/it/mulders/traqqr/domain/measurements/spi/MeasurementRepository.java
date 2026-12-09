@@ -4,6 +4,7 @@ import it.mulders.traqqr.domain.measurements.Measurement;
 import it.mulders.traqqr.domain.shared.Pagination;
 import it.mulders.traqqr.domain.vehicles.Vehicle;
 import java.util.Collection;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 public interface MeasurementRepository {
@@ -20,4 +21,6 @@ public interface MeasurementRepository {
     long countByVehicle(Vehicle vehicle);
 
     void removeMeasurement(final Measurement measurement);
+
+    Optional<Measurement> findMostRecentByVehicle(Vehicle vehicle);
 }

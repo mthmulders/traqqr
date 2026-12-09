@@ -57,12 +57,29 @@ public class RegisterMeasurementServiceImpl implements RegisterMeasurementServic
     }
 
     private RegisterMeasurementOutcome storeMeasurement(Measurement measurement, Source source, Vehicle vehicle) {
-        measurementRepository.save(measurement
+        var enrichedMeasurement = enrichWithPreviousLocation(measurement, vehicle);
+
+        if (enrichedMeasurement.location() == null) {
+            return RegisterMeasurementOutcome.NO_LOCATION_PRESENT;
+        }
+
+        measurementRepository.save(enrichedMeasurement
                 .withRegistrationTimestamp(OffsetDateTime.now())
                 .withSource(source)
                 .withVehicle(vehicle));
 
         return RegisterMeasurementOutcome.SUCCESS;
+    }
+
+    private Measurement enrichWithPreviousLocation(Measurement measurement, Vehicle vehicle) {
+        if (measurement.location() == null) {
+            return measurementRepository
+                    .findMostRecentByVehicle(vehicle)
+                    .map(previousMeasurement -> measurement.withLocation(previousMeasurement.location()))
+                    .orElse(measurement);
+        } else {
+            return measurement;
+        }
     }
 
     private LookupVehicleOutcome lookupVehicle(String vehicleCode) {
