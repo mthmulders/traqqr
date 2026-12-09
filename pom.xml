@@ -151,9 +151,9 @@
 
       <!-- plugin dependencies -->
       <dependency>
-          <groupId>com.palantir.javaformat</groupId>
-          <artifactId>palantir-java-format</artifactId>
-          <version>${spotless.palantir.version}</version>
+        <groupId>com.palantir.javaformat</groupId>
+        <artifactId>palantir-java-format</artifactId>
+        <version>${spotless.palantir.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>

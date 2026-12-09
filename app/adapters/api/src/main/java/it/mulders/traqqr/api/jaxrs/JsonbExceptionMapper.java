@@ -18,15 +18,14 @@ public class JsonbExceptionMapper implements ExceptionMapper<JsonbException> {
         log.error("Could not convert to/from JSON", exception);
         var cause = findRootCause(exception);
 
-        var message =
-                switch (cause.getClass().getSimpleName()) {
-                    case "DateTimeParseException":
-                        var dtpe = (DateTimeParseException) cause;
-                        yield "Invalid date/time format '%s' at position %d"
-                                .formatted(dtpe.getParsedString(), dtpe.getErrorIndex());
-                    default:
-                        yield "Unknown error processing JSON";
-                };
+        var message = switch (cause.getClass().getSimpleName()) {
+            case "DateTimeParseException":
+                var dtpe = (DateTimeParseException) cause;
+                yield "Invalid date/time format '%s' at position %d"
+                        .formatted(dtpe.getParsedString(), dtpe.getErrorIndex());
+            default:
+                yield "Unknown error processing JSON";
+        };
 
         var result = new InputValidationFailedDto(message);
 

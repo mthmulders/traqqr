@@ -72,19 +72,18 @@ public class AddMeasurementView implements Serializable {
 
         var result = registerMeasurementService.registerManualMeasurement(selectedVehicle.getCode(), measurement);
 
-        var msg =
-                switch (result) {
-                    case UNKNOWN_VEHICLE: {
-                        yield new FacesMessage(
-                                SEVERITY_ERROR, "Error", "Vehicle %s not found".formatted(selectedVehicle.getCode()));
-                    }
-                    case UNAUTHORIZED: {
-                        yield new FacesMessage(SEVERITY_ERROR, "Error", "Unauthorised");
-                    }
-                    case SUCCESS: {
-                        yield new FacesMessage(SEVERITY_INFO, "Success", "Measurement saved");
-                    }
-                };
+        var msg = switch (result) {
+            case UNKNOWN_VEHICLE: {
+                yield new FacesMessage(
+                        SEVERITY_ERROR, "Error", "Vehicle %s not found".formatted(selectedVehicle.getCode()));
+            }
+            case UNAUTHORIZED: {
+                yield new FacesMessage(SEVERITY_ERROR, "Error", "Unauthorised");
+            }
+            case SUCCESS: {
+                yield new FacesMessage(SEVERITY_INFO, "Success", "Measurement saved");
+            }
+        };
 
         facesContext.addMessage(null, msg);
 

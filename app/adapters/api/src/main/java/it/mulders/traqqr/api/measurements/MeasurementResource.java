@@ -45,12 +45,11 @@ public class MeasurementResource {
 
         var result = registerMeasurementService.registerAutomatedMeasurement(code, apiKey, measurement);
 
-        var httpStatus =
-                switch (result) {
-                    case SUCCESS -> Status.CREATED;
-                    case UNAUTHORIZED -> Status.UNAUTHORIZED;
-                    case UNKNOWN_VEHICLE -> Status.NOT_FOUND;
-                };
+        var httpStatus = switch (result) {
+            case SUCCESS -> Status.CREATED;
+            case UNAUTHORIZED -> Status.UNAUTHORIZED;
+            case UNKNOWN_VEHICLE -> Status.NOT_FOUND;
+        };
 
         return Response.status(httpStatus).build();
     }
